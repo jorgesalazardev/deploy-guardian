@@ -143,6 +143,9 @@ export class GuardianStack extends cdk.Stack {
 
     // --- GitHub OIDC + guardian-ci role (REQ-021) -------------------------------
     const githubRepo = ctx('githubRepo')!;
+    const subjectPrefix = ctx('githubOidcSubjectPrefix');
+    const ciSubjects = [`repo:${githubRepo}:pull_request`];
+    if (subjectPrefix) ciSubjects.push(`${subjectPrefix}:pull_request`);
     const providerArn = ctx('createOidcProvider', 'true') === 'true'
       ? new iam.OpenIdConnectProvider(this, 'GithubOidc', {
           url: 'https://token.actions.githubusercontent.com',
@@ -156,7 +159,8 @@ export class GuardianStack extends cdk.Stack {
       assumedBy: new iam.WebIdentityPrincipal(providerArn, {
         StringEquals: {
           'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-          'token.actions.githubusercontent.com:sub': `repo:${githubRepo}:pull_request`,
+          // GitHub puede emitir el sub con el formato inmutable (owner@id/repo@id); se aceptan ambos.
+          'token.actions.githubusercontent.com:sub': ciSubjects,
         },
       }),
     });
