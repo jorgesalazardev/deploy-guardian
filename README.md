@@ -2,7 +2,9 @@
 
 Catch risky infrastructure before the bill does. Deploy Guardian reviews a CloudFormation template (for example the output of `cdk synth`) with **fixed rules**, estimates the fixed monthly cost of what would stay running, and writes a pull-request comment. **Amazon Nova Lite** only explains the findings in plain language; it never decides severity or cost.
 
-> Status: code core, local demo and CDK stack (work in progress for the AWS hackathon, Dec 2026). The GitHub Action is not part of this folder yet.
+> Status: deployed for the AWS hackathon (Dec 2026).
+
+**Live demo:** https://dkt7wqggbe0cy.cloudfront.net
 
 ## What it checks
 
@@ -47,6 +49,44 @@ npx cdk destroy                                 # tear everything down
 
 One stack (`DeployGuardian`, region `us-east-2` by default, tagged `project=hackathon-aws`): the `guardian-analyze` Lambda (Python 3.13, arm64), a DynamoDB table for the daily AI quota, the `/guardian/ai-enabled` SSM kill switch, a throttled HTTP API (2 req/s, burst 5), the web demo on private S3 behind CloudFront (which also forwards `/v1/*` to the API, so the page needs no CORS), a monthly Budget, and the GitHub OIDC `guardian-ci` role that can only invoke the Lambda. Context options: `region`, `githubRepo`, `createOidcProvider=false` if the account already has the GitHub OIDC provider, `budgetUsd`, `dailyAiCap`.
 
+**Reserved concurrency is optional.** New AWS accounts have a Lambda concurrency quota of 10, and Lambda requires 10 unreserved executions, so a reservation is rejected there. The stack sets `reservedConcurrentExecutions` only when you pass `-c reservedConcurrency=N`. The API throttling (2 requests/s, burst 5) is the cost cap for the public demo.
+
+## GitHub Action (pull request comment)
+
+`.github/workflows/deploy-guardian.yml` runs on pull requests (`opened`, `synchronize`, `reopened`). When the PR changes `infra/`, a `cdk.json`, or a `*.template.*` / `*.cfn.*` file, it:
+
+1. runs `cdk synth` in `infra/` if `infra/cdk.json` exists, and collects `infra/cdk.out/**/*.template.json`;
+2. adds the files matched by the repository variable `GUARDIAN_TEMPLATE_GLOB` (comma-separated globs, JSON or YAML);
+3. assumes the `guardian-ci` role with GitHub OIDC (no AWS keys) and calls `guardian-analyze` directly with `aws lambda invoke` (`source.tool` is `github-action`);
+4. creates or updates **one** PR comment, found by the hidden marker `<!-- deploy-guardian:v1 -->`;
+5. fails the job if the verdict is `block`.
+
+A `gitleaks` job scans the repository history for secrets on pull requests and on pushes to `main`.
+
+### Setup
+
+1. Deploy the stack (it creates the OIDC provider and the `guardian-ci` role).
+2. In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**. Name: `GUARDIAN_ROLE_ARN`. Value: the `CiRoleArn` stack output, `arn:aws:iam::<ACCOUNT_ID>:role/guardian-ci`. It is a variable, not a secret, and no AWS access keys are stored in GitHub.
+3. Open a pull request that changes a template or `infra/`.
+
+If `GUARDIAN_ROLE_ARN` is missing, the job fails with a message telling you to set it.
+
+### Optional repository variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GUARDIAN_ROLE_ARN` | (required) | Role assumed with OIDC |
+| `GUARDIAN_TEMPLATE_GLOB` | (none) | Extra template files, e.g. `templates/**/*.yaml` |
+| `GUARDIAN_CHANGESET` | (none) | Path to a `describe-change-set` JSON file, enables GD-005 |
+| `GUARDIAN_LANG` | `en` | Comment language, `en` or `es` |
+| `GUARDIAN_FAIL_ON_BLOCK` | `true` | Set `false` to keep the check green when the verdict is `block` |
+
+### Forks and the OIDC trust
+
+The role trusts only the subject `repo:<owner>/<repo>:pull_request` with audience `sts.amazonaws.com`. Pull requests from forks do not get an OIDC token (and get a read-only `GITHUB_TOKEN`), so the workflow skips them with a message. `pull_request_target` is not used. The Lambda is invoked directly, so the GitHub token never goes to AWS.
+
+To reuse the workflow in another repository, deploy the stack with `-c githubRepo=<owner>/<repo>` so the trust policy matches that repository.
+
 ## API
 
 `POST /v1/analyze` (also `/v1/demo/analyze`), `GET /v1/health`, or a direct Lambda invocation with the same JSON body.
@@ -69,7 +109,8 @@ One stack (`DeployGuardian`, region `us-east-2` by default, tagged `project=hack
 src/guardian/   models, parsers, rules (GD-001..005), analyzer, render, explain, quota, handler
 tests/          pytest unit, golden and contract tests
 web/            static demo page (plain HTML/JS)
-scripts/        local_server.py
+scripts/        local_server.py, guardian_pr.py and yaml_to_json.js (GitHub Action)
+.github/        deploy-guardian.yml workflow
 ```
 
 ## License

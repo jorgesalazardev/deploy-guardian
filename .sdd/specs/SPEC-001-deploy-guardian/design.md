@@ -50,6 +50,8 @@ flowchart LR
 4. The Lambda parses, applies the rules, checks the quota, asks Nova Lite for the explanation (only with computed findings), renders the Markdown and responds.
 5. `scripts/post_comment.sh` creates or updates the comment identified by `<!-- deploy-guardian:v1 -->` using `gh api` and the job's `GITHUB_TOKEN`.
 
+**As built (Sun 13-Dec evening):** one workflow, `.github/workflows/deploy-guardian.yml`, with a `gitleaks` job (push to `main` and pull requests) and a `guardian` job (pull requests). There is no composite `action.yml`. The invoke and comment logic is in `scripts/guardian_pr.py` (stdlib + AWS CLI + GitHub API with `GITHUB_TOKEN`); `scripts/yaml_to_json.js` converts YAML templates. Actions are pinned by major version (`@v6`), not by SHA. The role ARN comes from the repository variable `GUARDIAN_ROLE_ARN`. The job fails on verdict `block` unless `GUARDIAN_FAIL_ON_BLOCK=false`.
+
 ### 1.2 Input choice
 | Input | Use in MVP |
 |---|---|
@@ -232,7 +234,7 @@ Severity values in JSON: `critical`, `high`, `medium`, `low`.
 - `.gitignore`: `cdk.out/`, `.env*`, `*.pem`. `gitleaks` before the first push and in CI. Budget email and account passed via `-c` at deploy time.
 - The template is untrusted: never concatenated into the prompt; comment built from fixed templates; model text filtered.
 - Logs: metadata only (`request_id`, size, number of findings). Bedrock data policy PENDING-12.
-- Caps: reserved concurrency 5, route limit 2 req/s burst 5, `DAILY_AI_CAP` 150, `maxTokens` 500, demo body ≤ 100 KB, SSM kill switch.
+- Caps: route limit 2 req/s burst 5 (the cost cap), reserved concurrency optional (`-c reservedConcurrency=N`; new accounts have a Lambda concurrency quota of 10, so a reservation is rejected), `DAILY_AI_CAP` 150, `maxTokens` 500, demo body ≤ 100 KB, SSM kill switch.
 - `cdk deploy`, `cdk bootstrap`, `aws ... create/delete` and `git push` only after Jorge approves the shown plan.
 
 ---

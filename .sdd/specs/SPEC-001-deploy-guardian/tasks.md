@@ -75,7 +75,7 @@ All times are Guayaquil time (UTC-5). Estimates are PROPOSED.
 - **Covers:** REQ-011, REQ-012, REQ-013, REQ-014, REQ-015, REQ-017 · **Estimate:** 30 min · **Done when:** with AI down, out of quota, disabled or `explain: false`, the response is 200 with the right `explanation.status`.
 
 #### TASK-012 — CDK stack
-- **What:** Lambda (Python 3.13, arm64, 256 MB, 30 s, reserved concurrency 5), DynamoDB quota table, SSM parameter, API Gateway HTTP with throttling, Budget, least-privilege Lambda role, tags `project=hackathon-aws`. S3 + CloudFront and OIDC role may be added here if quick, otherwise in block C.
+- **What:** Lambda (Python 3.13, arm64, 256 MB, 30 s; reserved concurrency optional via `-c reservedConcurrency=N`, because new accounts have a concurrency quota of 10; the API throttling of 2 req/s is the cost cap), DynamoDB quota table, SSM parameter, API Gateway HTTP with throttling, Budget, least-privilege Lambda role, tags `project=hackathon-aws`. S3 + CloudFront and OIDC role may be added here if quick, otherwise in block C.
 - **Covers:** REQ-022, REQ-025, REQ-026, REQ-027, REQ-028 · **Estimate:** 40 min · **Done when:** `cdk synth` clean; `cdk diff` reviewed by Jorge; no `*` permissions unless justified.
 
 #### TASK-013 — First deploy and smoke test

@@ -1,0 +1,114 @@
+name: Deploy Guardian
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Scan the repository history for secrets
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source=/repo --redact --verbose --exit-code=1
+
+  guardian:
+    name: Analyze CloudFormation
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write      # OIDC token for AWS
+      contents: read
+      pull-requests: write # sticky PR comment
+    steps:
+      # Fork PRs get no OIDC token and a read-only GITHUB_TOKEN, so the check is skipped for them.
+      - name: Skip pull requests from forks
+        if: github.event.pull_request.head.repo.full_name != github.repository
+        run: echo "Pull request from a fork. Deploy Guardian is skipped (no OIDC token, read-only token)."
+
+      - uses: actions/checkout@v6
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          fetch-depth: 0
+
+      - name: Did this PR change CloudFormation or CDK files?
+        id: changes
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EXTRA_GLOB: ${{ vars.GUARDIAN_TEMPLATE_GLOB }}
+        run: |
+          git diff --name-only "$BASE_SHA" HEAD > changed.txt
+          echo "Changed files:"; cat changed.txt
+          run=false
+          if grep -qE '^infra/|(^|/)cdk\.json$|\.(template|cfn)\.(json|ya?ml)$' changed.txt; then run=true; fi
+          if [ -n "$EXTRA_GLOB" ]; then
+            IFS=',' read -ra patterns <<< "$EXTRA_GLOB"
+            for pattern in "${patterns[@]}"; do
+              pattern="$(echo "$pattern" | xargs)"
+              if [ -n "$pattern" ] && git diff --name-only "$BASE_SHA" HEAD -- "$pattern" | grep -q .; then run=true; fi
+            done
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          [ "$run" = true ] || echo "No CloudFormation/CDK changes in this PR; nothing to analyze."
+
+      - uses: actions/setup-node@v6
+        if: steps.changes.outputs.run == 'true'
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v6
+        if: steps.changes.outputs.run == 'true'
+        with:
+          python-version: "3.13"
+
+      - name: Synthesize the CDK app
+        id: synth
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          if [ -f infra/cdk.json ]; then
+            (cd infra && npm ci --no-audit --no-fund && npx cdk synth -q -c region=us-east-2)
+            echo "cdk_out=infra/cdk.out" >> "$GITHUB_OUTPUT"
+          else
+            echo "No infra/cdk.json; only the configured template glob is used."
+          fi
+
+      - name: Check the AWS role variable
+        if: steps.changes.outputs.run == 'true'
+        env:
+          ROLE_ARN: ${{ vars.GUARDIAN_ROLE_ARN }}
+        run: |
+          if [ -z "$ROLE_ARN" ]; then
+            echo "::error::Repository variable GUARDIAN_ROLE_ARN is not set. Create it with the guardian-ci role ARN (stack output CiRoleArn)."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials (OIDC)
+        if: steps.changes.outputs.run == 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.GUARDIAN_ROLE_ARN }}
+          aws-region: us-east-2
+          role-session-name: deploy-guardian-pr-${{ github.event.pull_request.number }}
+
+      - name: Analyze and comment on the pull request
+        if: steps.changes.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GUARDIAN_CDK_OUT: ${{ steps.synth.outputs.cdk_out }}
+          GUARDIAN_TEMPLATE_GLOB: ${{ vars.GUARDIAN_TEMPLATE_GLOB }}
+          GUARDIAN_CHANGESET: ${{ vars.GUARDIAN_CHANGESET }}
+          GUARDIAN_LANG: ${{ vars.GUARDIAN_LANG || 'en' }}
+          GUARDIAN_FAIL_ON_BLOCK: ${{ vars.GUARDIAN_FAIL_ON_BLOCK || 'true' }}
+          GUARDIAN_FUNCTION: guardian-analyze
+        run: python scripts/guardian_pr.py

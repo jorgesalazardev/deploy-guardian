@@ -55,7 +55,7 @@ def test_bedrock_prompt_has_only_structured_fields_never_template_content():
     assert payload["language"] == "Spanish"
     assert payload["findings"][0]["logical_id"] == "BadId"  # cleaned to [A-Za-z0-9]
     assert set(payload["findings"][0]) == {
-        "rule_id", "severity", "resource_type", "logical_id", "title", "estimated_monthly_usd", "evidence"}
+        "rule_id", "severity", "resource_type", "logical_id", "title", "meaning", "estimated_monthly_usd", "evidence"}
     assert "plain Spanish" in client.calls[0]["system"][0]["text"]
 
 
@@ -118,3 +118,38 @@ def test_guarded_quota_backend_failure_degrades_to_error():
 def test_explanation_to_dict_omits_empty_fields():
     assert Explanation("disabled").to_dict() == {"status": "disabled"}
     assert Explanation("ok", "m", "t").to_dict() == {"status": "ok", "model": "m", "text_md": "t"}
+
+
+def test_prompt_tells_the_model_not_to_invert_block_public_access():
+    from guardian.explain import system_prompt
+
+    for lang in ("en", "es"):
+        prompt = system_prompt(lang)
+        assert "never reverse it" in prompt
+        assert "'Block Public Access is turned off' means the S3 protection is disabled" in prompt
+        assert "CAN become public" in prompt
+        assert "untranslated" in prompt
+
+
+def test_payload_carries_the_exact_meaning_of_each_finding():
+    payload = build_prompt_payload(findings(), "es")
+    assert "public ACL" in payload["findings"][0]["meaning"]
+
+
+def test_block_public_access_meaning_says_the_protection_is_disabled():
+    from guardian.explain import MEANINGS
+
+    template = tpl(B={"Type": "AWS::S3::Bucket", "Properties": {
+        "PublicAccessBlockConfiguration": {"BlockPublicAcls": False}}})
+    keys = [f.message_key for f in run(template).findings]
+    assert "GD-001.public_access_block" in keys
+    meaning = MEANINGS["GD-001.public_access_block"]
+    assert "DISABLED" in meaning and "CAN become public" in meaning
+    assert "does NOT mean that public access is blocked" in meaning
+
+
+def test_every_message_key_has_a_meaning():
+    from guardian.explain import MEANINGS
+    from guardian.messages import MESSAGES
+
+    assert set(MESSAGES) <= set(MEANINGS)

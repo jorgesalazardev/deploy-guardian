@@ -159,7 +159,7 @@ EARS keywords: WHEN / IF / WHILE … THE SYSTEM SHALL … . "THE ACTION" is the 
 - **Acceptance criteria**
   - AC-1: A real PR receives one comment; a second push updates it (still one comment).
   - AC-2: The comment is posted with `gh api` and the job's `GITHUB_TOKEN`; AWS never receives a GitHub token.
-  - AC-3: The PR is not blocked unless the user sets `fail-on` (default `none`).
+  - AC-3: The job fails when the verdict is `block`, unless `GUARDIAN_FAIL_ON_BLOCK` is set to `false` (repository variable; default `true`). Changed Sun 13-Dec evening per the implementation request.
 
 ### REQ-019 — CI input without AWS credentials
 - **Scope:** MVP · **Status:** PROPOSED · **Source:** analysis section 4.2
@@ -208,9 +208,9 @@ EARS keywords: WHEN / IF / WHILE … THE SYSTEM SHALL … . "THE ACTION" is the 
 
 ### REQ-025 — Abuse protection for the public demo
 - **Scope:** MVP · **Status:** PROPOSED · **Source:** analysis section 7.3
-- THE SYSTEM SHALL limit the public demo route to 2 requests/s with burst 5, the Lambda to reserved concurrency 5, the demo body to 100 KB, and model output to `maxTokens` 500.
+- THE SYSTEM SHALL limit the public demo route to 2 requests/s with burst 5, the demo body to 100 KB, and model output to `maxTokens` 500. Reserved concurrency for the Lambda is OPTIONAL (set only with `-c reservedConcurrency=N`): new AWS accounts have a Lambda concurrency quota of 10, and Lambda requires 10 unreserved executions, so reserved concurrency 5 is rejected. The API throttling (2 req/s, burst 5) is the cost cap.
 - **Acceptance criteria**
-  - AC-1: CDK synth shows the throttling and reserved concurrency settings.
+  - AC-1: CDK synth shows the throttling settings (2 req/s, burst 5), and reserved concurrency only when `-c reservedConcurrency=N` is passed.
 
 ---
 
