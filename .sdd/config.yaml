@@ -1,0 +1,20 @@
+schemaVersion: "1.0"
+projectId: "deploy-guardian"
+projectName: "Deploy Guardian"
+canonicalRoot: ".sdd"
+approvalProfile: "personal"
+memory:
+  provider: "engram"
+  requiredForProtectedTransitions: true
+  requireExistingDatabase: true
+  transport: "existing-local"
+  dataDir: "~/.engram"
+  socketPath: "~/.engram/engram.sock"
+  httpLoopbackUrl: "http://127.0.0.1:7437"
+  allowHttpFallback: true
+  startup: "never"
+providers:
+  - "opencode"
+  - "codex"
+  - "kiro"
+  - "claude-code"

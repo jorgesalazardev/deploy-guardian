@@ -1,0 +1,42 @@
+specId: SPEC-001
+name: Deploy Guardian MVP
+version: "0.1.0"
+status: tasks-draft
+owner: jorgesalazardev
+documents:
+  - requirements.md
+  - design.md
+  - tasks.md
+approvalProfile: personal
+memoryProvider: engram
+artifacts:
+  - artifactId: REQ-001
+    internalId: b1a4a52e-7704-4602-9f30-755bf1c24bd3
+    file: requirements.md
+    artifactType: requirements
+    version: "0.1.0"
+    status: draft
+    owner: jorgesalazardev
+    dependencies: []
+    relatedRequirements: []
+  - artifactId: DES-001
+    internalId: 045dea8f-b43b-4507-8f12-386cbab212a5
+    file: design.md
+    artifactType: design
+    version: "0.1.0"
+    status: draft
+    owner: jorgesalazardev
+    dependencies:
+      - REQ-001
+    relatedRequirements: []
+  - artifactId: TASK-001
+    internalId: 6c7a8b57-80f7-4ccb-9d87-aa625f703fa3
+    file: tasks.md
+    artifactType: tasks
+    version: "0.1.0"
+    status: draft
+    owner: jorgesalazardev
+    dependencies:
+      - REQ-001
+      - DES-001
+    relatedRequirements: []

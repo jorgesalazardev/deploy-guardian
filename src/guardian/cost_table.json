@@ -1,0 +1,106 @@
+{
+  "version": "2026-12-13",
+  "region": "us-east-2",
+  "note": "reference list prices, not your bill; verify in the AWS Pricing Calculator before publishing (PENDING-8)",
+  "resources": {
+    "AWS::EC2::NatGateway": {
+      "label": "NAT Gateway",
+      "min": 33,
+      "max": 33,
+      "fix": {
+        "en": "Use a gateway endpoint for S3/DynamoDB or move the function out of the VPC. If you don't need outbound internet access, remove it.",
+        "es": "Usa un endpoint de gateway para S3/DynamoDB o saca la función de la VPC. Si no necesitas salida a internet, elimínalo."
+      }
+    },
+    "AWS::ElasticLoadBalancingV2::LoadBalancer": {
+      "label": "Load Balancer (ALB/NLB)",
+      "min": 16,
+      "max": 16,
+      "fix": {
+        "en": "Remove it when idle, or use API Gateway or a CloudFront origin instead.",
+        "es": "Elimínalo cuando no se use, o usa API Gateway o un origen de CloudFront."
+      }
+    },
+    "AWS::RDS::DBInstance": {
+      "label": "RDS instance",
+      "min": 12,
+      "max": 12,
+      "fix": {
+        "en": "Use a serverless option such as DynamoDB, or delete the instance when you are not testing.",
+        "es": "Usa una opción serverless como DynamoDB, o elimina la instancia cuando no estés probando."
+      }
+    },
+    "AWS::RDS::DBCluster": {
+      "label": "RDS/Aurora cluster",
+      "min": null,
+      "max": null,
+      "fix": {
+        "en": "Delete the cluster when you are not testing, or choose a serverless option.",
+        "es": "Elimina el clúster cuando no estés probando, o elige una opción serverless."
+      }
+    },
+    "AWS::OpenSearchService::Domain": {
+      "label": "OpenSearch domain",
+      "min": null,
+      "max": null,
+      "fix": {
+        "en": "Delete the domain when you are not using it, or choose a pay-per-use option.",
+        "es": "Elimina el dominio cuando no lo uses, o elige una opción de pago por uso."
+      }
+    },
+    "AWS::OpenSearchServerless::Collection": {
+      "label": "OpenSearch Serverless collection",
+      "min": 175,
+      "max": 350,
+      "fix": {
+        "en": "It has a high monthly minimum; delete it when you are not using it.",
+        "es": "Tiene un mínimo mensual alto; elimínala cuando no la uses."
+      }
+    },
+    "AWS::EC2::Instance": {
+      "label": "EC2 instance",
+      "min": 8,
+      "max": 8,
+      "fix": {
+        "en": "Stop or delete it when you are not using it, or use Lambda or containers on demand.",
+        "es": "Deténla o elimínala cuando no la uses, o usa Lambda o contenedores bajo demanda."
+      }
+    },
+    "AWS::ECS::Service": {
+      "label": "ECS service (Fargate)",
+      "min": 9,
+      "max": 9,
+      "fix": {
+        "en": "Set the desired count to 0 when idle, or use Lambda.",
+        "es": "Pon el desired count en 0 cuando no se use, o usa Lambda."
+      }
+    },
+    "AWS::EC2::VPCEndpoint": {
+      "label": "Interface VPC endpoint",
+      "min": 7,
+      "max": 7,
+      "fix": {
+        "en": "Use a gateway endpoint (S3, DynamoDB) when possible, or delete unused interface endpoints.",
+        "es": "Usa un endpoint de gateway (S3, DynamoDB) cuando sea posible, o elimina los endpoints de interfaz que no uses."
+      }
+    },
+    "AWS::ElastiCache::CacheCluster": {
+      "label": "ElastiCache cluster",
+      "min": 12,
+      "max": 12,
+      "fix": {
+        "en": "Delete it when you are not testing, or cache in the application instead.",
+        "es": "Elimínalo cuando no estés probando, o cachea dentro de la aplicación."
+      }
+    },
+    "AWS::ElastiCache::ReplicationGroup": {
+      "label": "ElastiCache replication group",
+      "min": 12,
+      "max": 12,
+      "fix": {
+        "en": "Delete it when you are not testing, or cache in the application instead.",
+        "es": "Elimínalo cuando no estés probando, o cachea dentro de la aplicación."
+      }
+    }
+  }
+}

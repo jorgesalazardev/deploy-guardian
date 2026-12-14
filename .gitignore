@@ -1,0 +1,24 @@
+# CDK
+cdk.out/
+node_modules/
+
+# Secrets
+.env
+.env.*
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Local
+screenshots-local/
+.DS_Store
+
+# Deploy outputs (account-specific)
+cdk-outputs.json

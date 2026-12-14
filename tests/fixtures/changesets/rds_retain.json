@@ -1,0 +1,13 @@
+{
+  "Changes": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Remove",
+        "LogicalResourceId": "Db",
+        "ResourceType": "AWS::RDS::DBInstance",
+        "PolicyAction": "Retain"
+      }
+    }
+  ]
+}
