@@ -4,7 +4,7 @@
 
 Deploy Guardian reviews a CloudFormation template (for example the output of `cdk synth`) with **fixed rules**, estimates the fixed monthly cost of what would stay running, and writes a pull-request comment. **Amazon Nova Lite** explains the findings in plain language; it never decides severity or cost.
 
-**Demo:** https://dkt7wqggbe0cy.cloudfront.net
+**Demo:** https://deployguardian.nextipro.com
 
 ## Purpose
 
