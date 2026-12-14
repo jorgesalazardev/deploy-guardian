@@ -120,6 +120,8 @@ Se pasan con `-c nombre=valor`. Los valores por defecto están en `infra/cdk.jso
 | `budgetUsd` | `10` | Monto mensual del presupuesto en USD |
 | `dailyAiCap` | `150` | Máximo de explicaciones de IA por día |
 | `reservedConcurrency` | (ninguno) | Concurrencia reservada de la Lambda; no se define por defecto |
+| `domainName` | (ninguno) | Dominio propio de la demo web, por ejemplo `deployguardian.nextipro.com`; se define junto con `certificateArn` |
+| `certificateArn` | (ninguno) | ARN de un certificado de ACM emitido en `us-east-1` para `domainName`; se define junto con `domainName`. Cuando se definen ambos, el stack también muestra `CustomDomainUrl` |
 
 La concurrencia reservada no se define por defecto porque las cuentas nuevas de AWS tienen una cuota de concurrencia de Lambda de 10, y Lambda exige dejar 10 ejecuciones sin reservar. El límite de tráfico de la API (2 solicitudes/s, ráfaga de 5) es el tope de costo de la demo pública.
 
