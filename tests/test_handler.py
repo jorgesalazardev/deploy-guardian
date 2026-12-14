@@ -36,8 +36,10 @@ def http(method, path, body=None, base64_body=False):
 def payload(**overrides):
     body = {
         "schema_version": "1",
-        "inputs": {"template": load_fixture("templates", "risky_stack.json"),
-                   "changeset": load_fixture("changesets", "rds_replacement.json")},
+        "inputs": {
+            "template": load_fixture("templates", "risky_stack.json"),
+            "changeset": load_fixture("changesets", "rds_replacement.json"),
+        },
         "options": {"lang": "en", "explain": True},
     }
     body.update(overrides)
@@ -60,15 +62,23 @@ def test_analyze_returns_the_contract(path):
     assert status == 200
     assert response["headers"]["Content-Type"] == "application/json"
     assert response["headers"]["Access-Control-Allow-Origin"] == "*"
-    assert set(body) == {"schema_version", "request_id", "verdict", "summary", "findings", "explanation",
-                         "comment_markdown"}
+    assert set(body) == {
+        "schema_version",
+        "request_id",
+        "verdict",
+        "summary",
+        "findings",
+        "explanation",
+        "comment_markdown",
+    }
     assert body["verdict"] == "block"
     assert [f["rule_id"] for f in body["findings"]] == ["GD-001", "GD-002", "GD-005", "GD-004", "GD-004"]
     assert body["summary"]["critical"] == 3
     assert body["explanation"] == {"status": "disabled"}
     assert body["comment_markdown"].startswith("<!-- deploy-guardian:v1 -->")
-    assert {"rule_id", "severity", "resource", "change", "title", "evidence", "estimated_monthly_usd",
-            "fix"} <= set(body["findings"][0])
+    assert {"rule_id", "severity", "resource", "change", "title", "evidence", "estimated_monthly_usd", "fix"} <= set(
+        body["findings"][0]
+    )
 
 
 def test_direct_invocation_matches_http():
@@ -147,21 +157,24 @@ def test_missing_inputs_is_400():
     assert error_of(http("POST", "/v1/analyze", {"schema_version": "1"})) == (400, "missing_inputs")
     assert error_of(http("POST", "/v1/analyze", payload(inputs={}))) == (400, "missing_inputs")
     assert error_of(http("POST", "/v1/analyze", payload(inputs={"template": {"Parameters": {}}}))) == (
-        400, "missing_inputs")
+        400,
+        "missing_inputs",
+    )
 
 
 def test_body_over_100kb_is_413_on_http_but_not_on_direct_invocation():
     big = payload()
-    big["inputs"]["template"]["Resources"]["Padding"] = {"Type": "AWS::SQS::Queue",
-                                                         "Properties": {"X": "a" * HTTP_BODY_LIMIT}}
+    big["inputs"]["template"]["Resources"]["Padding"] = {
+        "Type": "AWS::SQS::Queue",
+        "Properties": {"X": "a" * HTTP_BODY_LIMIT},
+    }
     assert error_of(http("POST", "/v1/analyze", big)) == (413, "payload_too_large")
     assert "error" not in app().handle(big)
 
 
 def test_terraform_and_unknown_schema_are_422():
     assert error_of(http("POST", "/v1/analyze", payload(inputs={"terraform_plan": {}}))) == (422, "unsupported_input")
-    assert error_of(http("POST", "/v1/analyze", payload(schema_version="2"))) == (
-        422, "unsupported_schema_version")
+    assert error_of(http("POST", "/v1/analyze", payload(schema_version="2"))) == (422, "unsupported_schema_version")
 
 
 def test_unknown_route_is_404_and_options_is_204_with_cors():

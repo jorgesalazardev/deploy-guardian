@@ -60,6 +60,5 @@ def _check_statement(resource, statement, data, ctx) -> Finding | None:
     if all_resources:
         for wildcard in _SERVICE_WILDCARDS:
             if wildcard in actions:
-                return finding(RULE_ID, Severity.HIGH, resource, data, "GD-003.service_wildcard",
-                               {"action": wildcard})
+                return finding(RULE_ID, Severity.HIGH, resource, data, "GD-003.service_wildcard", {"action": wildcard})
     return None

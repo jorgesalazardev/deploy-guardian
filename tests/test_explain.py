@@ -1,7 +1,12 @@
 import json
 
 from guardian.explain import (
-    MAX_TEXT_CHARS, BedrockExplainer, Explanation, GuardedExplainer, NullExplainer, build_prompt_payload,
+    MAX_TEXT_CHARS,
+    BedrockExplainer,
+    Explanation,
+    GuardedExplainer,
+    NullExplainer,
+    build_prompt_payload,
     clean_model_text,
 )
 from guardian.quota import InMemoryQuotaStore
@@ -13,8 +18,7 @@ SECRET = "SECRET-MARKER-123"
 def findings():
     template = tpl(
         **{
-            "Bad-Id!": {"Type": "AWS::S3::Bucket", "Properties": {
-                "BucketName": SECRET, "AccessControl": "PublicRead"}},
+            "Bad-Id!": {"Type": "AWS::S3::Bucket", "Properties": {"BucketName": SECRET, "AccessControl": "PublicRead"}},
         }
     )
     return run(template).findings
@@ -55,7 +59,15 @@ def test_bedrock_prompt_has_only_structured_fields_never_template_content():
     assert payload["language"] == "Spanish"
     assert payload["findings"][0]["logical_id"] == "BadId"  # cleaned to [A-Za-z0-9]
     assert set(payload["findings"][0]) == {
-        "rule_id", "severity", "resource_type", "logical_id", "title", "meaning", "estimated_monthly_usd", "evidence"}
+        "rule_id",
+        "severity",
+        "resource_type",
+        "logical_id",
+        "title",
+        "meaning",
+        "estimated_monthly_usd",
+        "evidence",
+    }
     assert "plain Spanish" in client.calls[0]["system"][0]["text"]
 
 
@@ -86,8 +98,13 @@ def test_prompt_payload_is_stable():
 
 
 def guarded(inner=None, enabled=True, cap=2, quota=None):
-    return GuardedExplainer(inner or BedrockExplainer(client=FakeBedrock()), quota or InMemoryQuotaStore(),
-                            lambda: enabled, cap, today=lambda: "2026-12-13")
+    return GuardedExplainer(
+        inner or BedrockExplainer(client=FakeBedrock()),
+        quota or InMemoryQuotaStore(),
+        lambda: enabled,
+        cap,
+        today=lambda: "2026-12-13",
+    )
 
 
 def test_guarded_disabled_switch():
@@ -139,8 +156,9 @@ def test_payload_carries_the_exact_meaning_of_each_finding():
 def test_block_public_access_meaning_says_the_protection_is_disabled():
     from guardian.explain import MEANINGS
 
-    template = tpl(B={"Type": "AWS::S3::Bucket", "Properties": {
-        "PublicAccessBlockConfiguration": {"BlockPublicAcls": False}}})
+    template = tpl(
+        B={"Type": "AWS::S3::Bucket", "Properties": {"PublicAccessBlockConfiguration": {"BlockPublicAcls": False}}}
+    )
     keys = [f.message_key for f in run(template).findings]
     assert "GD-001.public_access_block" in keys
     meaning = MEANINGS["GD-001.public_access_block"]

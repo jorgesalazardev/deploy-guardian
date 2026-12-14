@@ -62,8 +62,9 @@ def test_policy_with_condition_deny_or_specific_principal_is_fine():
 
 
 def test_intrinsic_values_are_counted_not_flagged():
-    result = run(tpl(B=bucket(AccessControl={"Ref": "Acl"},
-                              PublicAccessBlockConfiguration={"BlockPublicAcls": {"Ref": "Flag"}})))
+    result = run(
+        tpl(B=bucket(AccessControl={"Ref": "Acl"}, PublicAccessBlockConfiguration={"BlockPublicAcls": {"Ref": "Flag"}}))
+    )
     assert result.findings == []
     assert result.summary["unverifiable_values"] == 2
 

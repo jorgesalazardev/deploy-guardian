@@ -44,8 +44,10 @@ def test_deny_is_ignored():
 
 def test_managed_policy_and_role_inline_policies():
     managed = policy(allow("*"), kind="AWS::IAM::ManagedPolicy")
-    role = {"Type": "AWS::IAM::Role", "Properties": {"Policies": [
-        {"PolicyName": "p", "PolicyDocument": {"Statement": [allow("*")]}}]}}
+    role = {
+        "Type": "AWS::IAM::Role",
+        "Properties": {"Policies": [{"PolicyName": "p", "PolicyDocument": {"Statement": [allow("*")]}}]},
+    }
     result = run(tpl(M=managed, R=role))
     assert sorted(f.logical_id for f in result.findings) == ["M", "R"]
 

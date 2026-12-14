@@ -26,7 +26,12 @@ def test_risky_stack_summary_and_order():
     result = run(load_fixture("templates", "risky_stack.json"), load_fixture("changesets", "rds_replacement.json"))
     assert result.verdict == "block"
     assert [(f.rule_id, f.logical_id) for f in result.findings] == [
-        ("GD-001", "Uploads"), ("GD-002", "WebSg"), ("GD-005", "Db"), ("GD-004", "NatGw"), ("GD-004", "Db")]
+        ("GD-001", "Uploads"),
+        ("GD-002", "WebSg"),
+        ("GD-005", "Db"),
+        ("GD-004", "NatGw"),
+        ("GD-004", "Db"),
+    ]
     summary = result.summary
     assert (summary["critical"], summary["high"], summary["medium"], summary["low"]) == (3, 1, 1, 0)
     assert summary["estimated_fixed_monthly_usd"]["min"] == 45
@@ -36,8 +41,16 @@ def test_risky_stack_summary_and_order():
 def test_findings_serialize_to_the_contract():
     result = run(load_fixture("templates", "nat_gateway.json"))
     data = result.findings[0].to_dict("en")
-    assert set(data) == {"rule_id", "severity", "resource", "change", "title", "evidence",
-                         "estimated_monthly_usd", "fix"}
+    assert set(data) == {
+        "rule_id",
+        "severity",
+        "resource",
+        "change",
+        "title",
+        "evidence",
+        "estimated_monthly_usd",
+        "fix",
+    }
     assert data["title"] == "NAT Gateway: charges 24 hours a day"
     assert data["resource"] == {"logical_id": "NatGw", "type": "AWS::EC2::NatGateway"}
     assert result.findings[0].to_dict("es")["title"] == "NAT Gateway: cobra las 24 horas"

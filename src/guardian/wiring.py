@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
-from guardian.explain import BedrockExplainer, DEFAULT_MODEL_ID, Explainer, GuardedExplainer, NullExplainer
+from guardian.explain import DEFAULT_MODEL_ID, BedrockExplainer, Explainer, GuardedExplainer, NullExplainer
 from guardian.handler import GuardianApp
 from guardian.quota import DynamoDbQuotaStore, InMemoryQuotaStore
 from guardian.switch import EnvSwitch, SsmSwitch
@@ -15,7 +15,9 @@ def build_explainer(env: Mapping[str, str]) -> Explainer:
     if env.get("GUARDIAN_AI_MODE", "off").lower() != "bedrock":
         return NullExplainer("disabled")
     quota = DynamoDbQuotaStore(env["QUOTA_TABLE"]) if env.get("QUOTA_TABLE") else InMemoryQuotaStore()
-    switch = SsmSwitch(env["AI_ENABLED_PARAM"]) if env.get("AI_ENABLED_PARAM") else EnvSwitch(env.get("AI_ENABLED", "true"))
+    switch = (
+        SsmSwitch(env["AI_ENABLED_PARAM"]) if env.get("AI_ENABLED_PARAM") else EnvSwitch(env.get("AI_ENABLED", "true"))
+    )
     bedrock = BedrockExplainer(
         model_id=env.get("MODEL_ID", DEFAULT_MODEL_ID),
         region=env.get("BEDROCK_REGION", env.get("AWS_REGION", "us-east-2")),

@@ -39,7 +39,11 @@ def test_explanation_is_shown_only_when_ok():
 
 
 def test_finding_rows_keep_exactly_five_columns():
-    rows = [line for line in render_comment(risky()).splitlines() if line.startswith(("| 🔴 | GD", "| 🟠 | GD", "| 🟡 | GD"))]
+    rows = [
+        line
+        for line in render_comment(risky()).splitlines()
+        if line.startswith(("| 🔴 | GD", "| 🟠 | GD", "| 🟡 | GD"))
+    ]
     assert len(rows) == 5
     assert all(row.replace("\\|", "").count("|") == 6 for row in rows)
 

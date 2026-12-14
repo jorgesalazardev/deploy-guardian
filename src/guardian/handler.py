@@ -7,7 +7,8 @@ import json
 import logging
 import os
 import uuid
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from guardian.analyzer import DEFAULT_MONTHLY_THRESHOLD_USD, analyze
 from guardian.explain import Explainer, Explanation
@@ -102,7 +103,11 @@ class GuardianApp:
         explanation = self._explain(result.findings, lang, options.get("explain", True))
         logger.info(
             "analysis request_id=%s resources=%d changes=%d findings=%d verdict=%s ai=%s",
-            request_id, len(data.resources), len(data.changes), len(result.findings), result.verdict,
+            request_id,
+            len(data.resources),
+            len(data.changes),
+            len(result.findings),
+            result.verdict,
             explanation.status,
         )
         return {

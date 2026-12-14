@@ -45,7 +45,13 @@ def evaluate(data: AnalysisInput, ctx: RuleContext) -> list[Finding]:
         key = "GD-004.running_cost" if minimum is not None else "GD-004.cost_unknown"
         findings.append(
             finding(
-                RULE_ID, severity_for(minimum), resource, data, key, evidence, minimum,
+                RULE_ID,
+                severity_for(minimum),
+                resource,
+                data,
+                key,
+                evidence,
+                minimum,
                 {"label": entry["label"], "fix_en": entry["fix"]["en"], "fix_es": entry["fix"]["es"]},
             )
         )

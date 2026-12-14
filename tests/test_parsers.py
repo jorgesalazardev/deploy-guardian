@@ -32,13 +32,26 @@ def test_parse_template_skips_malformed_resources():
 def test_parse_changeset_fixture():
     (change,) = parse_changeset(load_fixture("changesets", "rds_replacement.json"))
     assert (change.logical_id, change.action, change.replacement, change.policy_action) == (
-        "Db", "Modify", "True", "ReplaceAndDelete")
+        "Db",
+        "Modify",
+        "True",
+        "ReplaceAndDelete",
+    )
 
 
 def test_parse_changeset_accepts_a_bare_list_and_ignores_unknown_values():
     (change,) = parse_changeset(
-        [{"ResourceChange": {"Action": "Explode", "LogicalResourceId": "X", "ResourceType": "AWS::SQS::Queue",
-                             "Replacement": "Maybe", "PolicyAction": "<script>"}}]
+        [
+            {
+                "ResourceChange": {
+                    "Action": "Explode",
+                    "LogicalResourceId": "X",
+                    "ResourceType": "AWS::SQS::Queue",
+                    "Replacement": "Maybe",
+                    "PolicyAction": "<script>",
+                }
+            }
+        ]
     )
     assert change.action == "Unknown"
     assert change.replacement is None

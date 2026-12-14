@@ -52,10 +52,10 @@ La Lambda analiza la plantilla, aplica las reglas, pide a Nova Lite una explicac
 ```
 src/guardian/   modelos, parsers, reglas (GD-001..005), analizador, render, explicación, cuota, handler
 infra/          stack de CDK (TypeScript)
-web/            página estática de la demo (HTML/JS sin framework)
+web/            página estática de la demo (HTML/CSS/JS sin framework, inglés y español)
 scripts/        local_server.py, guardian_pr.py y yaml_to_json.js (GitHub Action)
 tests/          pruebas unitarias, golden y de contrato con pytest
-.github/        workflow deploy-guardian.yml
+.github/        workflows ci.yml y deploy-guardian.yml, dependabot.yml
 .sdd/specs/     especificación: requisitos, diseño, tareas
 ```
 
@@ -72,8 +72,8 @@ tests/          pruebas unitarias, golden y de contrato con pytest
 | Alerta de costo | AWS Budgets (opcional) |
 | Autenticación de CI | AWS IAM y GitHub OIDC |
 | Infraestructura como código | AWS CDK (TypeScript) |
-| CI/CD | GitHub Actions, gitleaks |
-| Pruebas | pytest |
+| CI/CD | GitHub Actions, ruff, Trivy, gitleaks |
+| Pruebas | pytest, pytest-cov |
 
 | Servicio de AWS | Papel en el sistema |
 |---|---|
@@ -89,7 +89,7 @@ tests/          pruebas unitarias, golden y de contrato con pytest
 
 ## Requisitos previos
 
-- Python 3.11 o superior (desarrollado en 3.13) y pytest, para las pruebas y el servidor local.
+- Python 3.11 o superior (desarrollado en 3.13), para las pruebas y el servidor local. El extra `dev` instala pytest, pytest-cov y ruff.
 - Node.js y npm, para la aplicación de CDK.
 - Credenciales de AWS configuradas en la AWS CLI, y `cdk bootstrap` una vez por cuenta y región, solo para desplegar.
 - Para la GitHub Action: un stack desplegado y la variable de repositorio `GUARDIAN_ROLE_ARN`.
@@ -100,7 +100,7 @@ tests/          pruebas unitarias, golden y de contrato con pytest
 git clone https://github.com/jorgesalazardev/deploy-guardian.git
 cd deploy-guardian
 python -m venv .venv && . .venv/bin/activate
-pip install pytest
+pip install -e ".[dev]"
 cd infra && npm install && cd ..
 ```
 
@@ -155,6 +155,8 @@ Se configuran en **Settings → Secrets and variables → Actions → Variables*
 
 `web/config.js` define `API_BASE`, la URL base de la API. Un valor vacío usa el mismo origen, lo que funciona con el servidor local y con CloudFront, que reenvía `/v1/*` a la API.
 
+La página está disponible en inglés y en español. El selector de idioma del encabezado guarda la elección en `localStorage`, y `?lang=es` elige español. El idioma elegido se envía a la API como `options.lang`, así que los hallazgos, el comentario y la explicación de la IA también salen en ese idioma.
+
 ## Ejecución
 
 ### Servidor local (no hace falta una cuenta de AWS)
@@ -182,16 +184,28 @@ El stack `DeployGuardian` se despliega en `us-east-2` por defecto y lleva la eti
 
 ```bash
 python -m pytest
+ruff check . && ruff format --check .
 ```
 
 La suite cubre cada regla, los parsers, el veredicto, el comentario generado (archivos golden), el explicador, la cuota, el contrato del handler y el script de la GitHub Action.
 
 ## CI/CD
 
-`.github/workflows/deploy-guardian.yml` tiene dos jobs:
+Dos workflows corren en los pull requests. `ci.yml` también corre en los pushes a `main`. Las actions de terceros están fijadas por SHA de commit, y `.github/dependabot.yml` actualiza cada semana las dependencias de pip, npm (`infra/`) y GitHub Actions.
 
-- **`gitleaks`** revisa el historial del repositorio en busca de secretos, en los pull requests y en los pushes a `main`.
-- **Analyze CloudFormation** se ejecuta en los pull requests (`opened`, `synchronize`, `reopened`). Cuando el pull request cambia `infra/`, un `cdk.json`, un archivo `*.template.*` o `*.cfn.*`, o un archivo que coincide con `GUARDIAN_TEMPLATE_GLOB`, hace lo siguiente:
+`.github/workflows/ci.yml` tiene estos jobs. Sus nombres son los status checks requeridos.
+
+| Job | Qué ejecuta |
+|---|---|
+| `validate` | `ruff check` y `ruff format --check` para Python, y `tsc --noEmit` para la aplicación de CDK |
+| `test` | `pytest` con cobertura; sube `coverage.xml` como artefacto |
+| `infra` | `npm ci` y `cdk synth` en `infra/`, sin credenciales de AWS |
+| `security` | gitleaks sobre todo el historial y luego un escaneo del sistema de archivos con Trivy (vulnerabilidades, secretos y malas configuraciones) que reporta los hallazgos HIGH y CRITICAL y falla con CRITICAL; sube `trivy-fs.json` |
+| `sbom` | SBOM CycloneDX generado con Trivy y subido como artefacto |
+
+Trivy omite `web/samples/` y `tests/fixtures/`, que contienen plantillas riesgosas a propósito.
+
+`.github/workflows/deploy-guardian.yml` tiene un job, **Analyze CloudFormation**. Se ejecuta en los pull requests (`opened`, `synchronize`, `reopened`). Cuando el pull request cambia `infra/`, un `cdk.json`, un archivo `*.template.*` o `*.cfn.*`, o un archivo que coincide con `GUARDIAN_TEMPLATE_GLOB`, hace lo siguiente:
   1. ejecuta `cdk synth` en `infra/` si existe `infra/cdk.json`, y reúne los archivos `infra/cdk.out/**/*.template.json`;
   2. agrega los archivos que coinciden con `GUARDIAN_TEMPLATE_GLOB`;
   3. asume el rol `guardian-ci` con GitHub OIDC y llama directamente a `guardian-analyze` con `aws lambda invoke` (`source.tool` es `github-action`);
@@ -236,7 +250,7 @@ La API de la demo desplegada expone `POST /v1/demo/analyze` y `GET /v1/health`. 
 - **Entrada no confiable.** La plantilla nunca se envía al modelo ni se escribe en los logs. Los logs contienen solo metadatos.
 - **Límites de costo.** La API pública está limitada a 2 solicitudes/s con ráfaga de 5, el cuerpo de la solicitud de la demo a 100 KB, las explicaciones de IA a una cuota diaria y la salida del modelo a 500 tokens.
 - **Interruptor de la IA.** Poner el parámetro de SSM `/guardian/ai-enabled` en `false` apaga la explicación de la IA sin volver a desplegar; el informe de las reglas se devuelve igual.
-- **Escaneo de secretos.** gitleaks se ejecuta en CI, y `.gitignore` excluye `cdk.out/`, `.env*` y `*.pem`.
+- **Escaneo de secretos y dependencias.** gitleaks y Trivy se ejecutan en CI, y `.gitignore` excluye `cdk.out/`, `.env*` y `*.pem`.
 - **Sitio privado.** El bucket web es privado y solo se lee a través de CloudFront.
 
 La demo es una herramienta educativa. No reemplaza una revisión de seguridad, y no se deben pegar plantillas con datos sensibles en la demo pública.
@@ -244,8 +258,8 @@ La demo es una herramienta educativa. No reemplaza una revisión de seguridad, y
 ## Contribución
 
 1. Crea una rama y haz el cambio.
-2. Ejecuta `python -m pytest` y, si cambias la infraestructura, `cd infra && npx cdk synth`.
-3. Abre un pull request. El workflow ejecuta el escaneo de secretos y, si hay cambios de CloudFormation o CDK, el análisis.
+2. Ejecuta `python -m pytest`, `ruff check .` y `ruff format --check .` y, si cambias la infraestructura, `cd infra && npx tsc --noEmit && npx cdk synth`.
+3. Abre un pull request. Corren los jobs de `ci.yml` y, si hay cambios de CloudFormation o CDK, también el análisis.
 
 Mantén los identificadores del código y los logs en inglés. No subas credenciales, IDs de cuenta ni correos electrónicos.
 

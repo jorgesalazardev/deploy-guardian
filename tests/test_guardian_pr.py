@@ -23,7 +23,7 @@ class FakeApi:
         self.calls.append((method, path, data))
         if method == "GET":
             page = int(path.rsplit("page=", 1)[1])
-            return self.comments[(page - 1) * 100: page * 100]
+            return self.comments[(page - 1) * 100 : page * 100]
         return {}
 
 
@@ -48,8 +48,11 @@ def test_find_templates_combines_cdk_output_and_glob(tmp_path):
     (tmp_path / "node_modules/dep.yaml").write_text("Resources: {}")
     found = gp.find_templates("infra/cdk.out", ["templates/**/*.yaml", "**/*.yaml"], tmp_path)
     names = [p.relative_to(tmp_path).as_posix() for p in found]
-    assert names == ["infra/cdk.out/Stack.template.json", "infra/cdk.out/assembly-X/Nested.template.json",
-                     "templates/app.yaml"]
+    assert names == [
+        "infra/cdk.out/Stack.template.json",
+        "infra/cdk.out/assembly-X/Nested.template.json",
+        "templates/app.yaml",
+    ]
 
 
 def test_parse_patterns_accepts_commas_and_newlines():

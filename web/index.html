@@ -3,90 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Deploy Guardian — catch risky infrastructure before the bill does</title>
-  <meta name="description" content="Paste a CloudFormation template and get fixed-rule findings, an estimated fixed monthly cost and a plain-language explanation.">
+  <title>Deploy Guardian</title>
+  <meta name="description" content="Paste a CloudFormation template and see the risky settings, the fixed monthly cost it adds and a plain-language explanation.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">🛡️</span>
+      <svg class="brand-mark" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false">
+        <path d="M12 2.5 4.5 5.5v5.7c0 4.6 3.1 8.1 7.5 10.3 4.4-2.2 7.5-5.7 7.5-10.3V5.5L12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="m8.8 12.1 2.2 2.2 4.3-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
       <div>
         <h1>Deploy Guardian</h1>
-        <p class="tagline">Catch risky infrastructure before the bill does.</p>
+        <p class="subtitle" data-i18n="subtitle">Review a CloudFormation template before you deploy it.</p>
       </div>
     </div>
-    <span class="pill" title="Fixed rules decide. The AI only explains.">Rules decide · AI explains</span>
+    <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="langGroup">
+      <button type="button" class="lang-btn" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
+      <button type="button" class="lang-btn" data-lang="es" lang="es" aria-pressed="false" title="Español">ES</button>
+    </div>
   </header>
 
-  <main class="layout">
+  <p class="intro" data-i18n="intro">The verdict comes from fixed rules. AI only explains the findings in plain language.</p>
+
+  <main id="main" class="layout">
     <section class="card" aria-labelledby="input-title">
-      <h2 id="input-title">1. Your template</h2>
+      <h2 id="input-title" data-i18n="inputTitle">Your template</h2>
+      <p class="help" data-i18n-rich="inputHelp">Paste a CloudFormation template as JSON or YAML, for example the output of `cdk synth`.</p>
 
       <div class="field">
-        <label for="sample">Start from a sample</label>
+        <label for="sample" data-i18n="sampleLabel">Start from an example</label>
         <select id="sample"></select>
       </div>
 
       <div class="field">
-        <label for="template">CloudFormation template <span class="hint">JSON or YAML (output of <code>cdk synth</code>)</span></label>
-        <textarea id="template" spellcheck="false" rows="16" placeholder='{ "Resources": { ... } }'></textarea>
+        <div class="label-row">
+          <label for="template" data-i18n="templateLabel">Template (JSON or YAML)</label>
+          <span class="tools">
+            <input id="file" type="file" accept=".json,.yaml,.yml,.template,.txt" hidden>
+            <button id="upload" type="button" class="ghost" data-i18n="upload">Upload file</button>
+            <button id="clear" type="button" class="ghost" data-i18n="clear">Clear</button>
+          </span>
+        </div>
+        <textarea id="template" spellcheck="false" rows="16" autocapitalize="off" autocomplete="off" data-i18n-placeholder="templatePlaceholder" placeholder="Paste your template here"></textarea>
       </div>
 
-      <details class="field">
-        <summary>Optional: change set (<code>describe-change-set</code> JSON) for rule GD-005</summary>
-        <textarea id="changeset" spellcheck="false" rows="7" placeholder='{ "Changes": [ ... ] }'></textarea>
+      <details class="field" id="changeset-box">
+        <summary data-i18n="changesetSummary">Add a change set (optional)</summary>
+        <p class="help" data-i18n-rich="changesetHelp">Paste the JSON from `aws cloudformation describe-change-set`. It lets rule GD-005 flag databases and buckets that would be replaced or deleted.</p>
+        <textarea id="changeset" spellcheck="false" rows="7" autocapitalize="off" autocomplete="off" aria-labelledby="changeset-label" data-i18n-placeholder="changesetPlaceholder" placeholder='{ "Changes": [ ... ] }'></textarea>
+        <span id="changeset-label" class="sr-only" data-i18n="changesetLabel">Change set JSON</span>
       </details>
 
       <div class="actions">
-        <div class="field inline">
-          <label for="lang">Output language</label>
-          <select id="lang">
-            <option value="en" selected>English</option>
-            <option value="es">Español</option>
-          </select>
-        </div>
-        <button id="analyze" class="primary" type="button">Analyze</button>
+        <button id="analyze" class="primary" type="button" data-i18n="analyze">Analyze</button>
+        <span class="hint" data-i18n="shortcut">Ctrl+Enter also works</span>
       </div>
 
       <p id="status" class="status" role="status" aria-live="polite"></p>
-      <p class="notice">Educational tool. It does not replace a security review. Do not paste templates with sensitive data into the public demo.</p>
+      <p class="notice" data-i18n="notice">This demo is for learning and does not replace a security review. Do not paste templates that contain sensitive data.</p>
     </section>
 
     <section class="card" aria-labelledby="report-title">
       <div class="report-head">
-        <h2 id="report-title">2. Report</h2>
+        <h2 id="report-title" data-i18n="reportTitle">Report</h2>
         <div class="tabs" role="tablist">
-          <button id="tab-report" role="tab" aria-selected="true" aria-controls="panel-report" type="button">Report</button>
-          <button id="tab-markdown" role="tab" aria-selected="false" aria-controls="panel-markdown" type="button">PR comment (Markdown)</button>
+          <button id="tab-report" role="tab" aria-selected="true" aria-controls="panel-report" type="button" data-i18n="tabReport">Report</button>
+          <button id="tab-markdown" role="tab" aria-selected="false" aria-controls="panel-markdown" type="button" data-i18n="tabMarkdown">PR comment (Markdown)</button>
         </div>
       </div>
 
       <div id="panel-report" role="tabpanel" aria-labelledby="tab-report">
         <div id="empty" class="empty">
-          <p><strong>No report yet.</strong></p>
-          <p>Pick a sample or paste a template, then press <em>Analyze</em>.</p>
+          <p><strong data-i18n="emptyTitle">No report yet.</strong></p>
+          <p data-i18n="emptyBody">Pick an example or paste a template, then press Analyze.</p>
         </div>
         <div id="report" hidden></div>
       </div>
 
       <div id="panel-markdown" role="tabpanel" aria-labelledby="tab-markdown" hidden>
         <div class="md-actions">
-          <span class="hint">Exactly what the GitHub Action posts on the pull request.</span>
-          <button id="copy" type="button" class="ghost">Copy</button>
+          <span class="hint" data-i18n="mdHint">This is the comment the GitHub Action posts on the pull request.</span>
+          <button id="copy" type="button" class="ghost" data-i18n="copy">Copy</button>
         </div>
-        <pre id="markdown" class="markdown" tabindex="0">Analyze a template to see the comment.</pre>
+        <pre id="markdown" class="markdown" tabindex="0" data-i18n="mdEmpty">Analyze a template to see the comment.</pre>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <span>Built for the AWS hackathon · serverless: Lambda, Amazon Bedrock (Nova Lite), API Gateway, DynamoDB, S3 + CloudFront</span>
+    <span data-i18n="footer">Runs on AWS Lambda, Amazon Bedrock (Nova Lite), API Gateway, DynamoDB, S3 and CloudFront.</span>
+    <a href="https://github.com/jorgesalazardev/deploy-guardian" rel="noopener" data-i18n="source">Source code</a>
   </footer>
 
   <script src="config.js"></script>
   <script src="vendor/js-yaml.min.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

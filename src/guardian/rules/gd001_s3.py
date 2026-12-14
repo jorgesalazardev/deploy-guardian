@@ -38,8 +38,14 @@ def _check_bucket(resource, data, ctx) -> list[Finding]:
                 open_flags.append(flag)
         if open_flags:
             found.append(
-                finding(RULE_ID, Severity.CRITICAL, resource, data, "GD-001.public_access_block",
-                        {"flags": ",".join(open_flags)})
+                finding(
+                    RULE_ID,
+                    Severity.CRITICAL,
+                    resource,
+                    data,
+                    "GD-001.public_access_block",
+                    {"flags": ",".join(open_flags)},
+                )
             )
 
     acl = resource.properties.get("AccessControl")
