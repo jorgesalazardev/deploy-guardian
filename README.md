@@ -120,6 +120,8 @@ Passed with `-c name=value`. Defaults are in `infra/cdk.json`.
 | `budgetUsd` | `10` | Monthly budget amount in USD |
 | `dailyAiCap` | `150` | Maximum AI explanations per day |
 | `reservedConcurrency` | (none) | Reserved concurrency of the Lambda; not set by default |
+| `domainName` | (none) | Custom domain of the web demo, for example `deployguardian.nextipro.com`; set together with `certificateArn` |
+| `certificateArn` | (none) | ARN of an issued ACM certificate in `us-east-1` for `domainName`; set together with `domainName`. When both are set, the stack also outputs `CustomDomainUrl` |
 
 Reserved concurrency is not set by default because new AWS accounts have a Lambda concurrency quota of 10, and Lambda requires 10 unreserved executions. The API traffic limit (2 requests/s, burst 5) is the cost cap for the public demo.
 

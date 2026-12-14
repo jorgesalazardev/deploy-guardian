@@ -11,6 +11,7 @@ import * as integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
 
@@ -116,8 +117,24 @@ export class GuardianStack extends cdk.Stack {
       autoDeleteObjects: true,
     });
     const apiDomain = cdk.Fn.select(2, cdk.Fn.split('/', api.apiEndpoint));
+
+    // Optional custom domain: both context values are required together.
+    const domainName = ctx('domainName') || undefined;
+    const certificateArn = ctx('certificateArn') || undefined;
+    if (Boolean(domainName) !== Boolean(certificateArn)) {
+      throw new Error('Context domainName and certificateArn must be set together (-c domainName=... -c certificateArn=...)');
+    }
+    // The certificate is referenced by ARN, so it can live in us-east-1 as CloudFront requires.
+    const customDomain = domainName && certificateArn
+      ? {
+          domainNames: [domainName],
+          certificate: acm.Certificate.fromCertificateArn(this, 'SiteCertificate', certificateArn),
+        }
+      : {};
+
     const distribution = new cloudfront.Distribution(this, 'SiteDistribution', {
       comment: 'Deploy Guardian web demo',
+      ...customDomain,
       defaultRootObject: 'index.html',
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       defaultBehavior: {
@@ -191,6 +208,9 @@ export class GuardianStack extends cdk.Stack {
     }
 
     new cdk.CfnOutput(this, 'SiteUrl', { value: `https://${distribution.distributionDomainName}` });
+    if (domainName) {
+      new cdk.CfnOutput(this, 'CustomDomainUrl', { value: `https://${domainName}` });
+    }
     new cdk.CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint });
     new cdk.CfnOutput(this, 'FunctionName', { value: fn.functionName });
     new cdk.CfnOutput(this, 'CiRoleArn', { value: ciRole.roleArn });
