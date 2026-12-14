@@ -13,3 +13,19 @@ new GuardianStack(app, 'DeployGuardian', {
 });
 
 cdk.Tags.of(app).add('project', 'hackathon-aws');
+
+// Prueba del Action: stack con cambios riesgosos a propósito. Nunca se fusiona ni se despliega.
+const risky = new cdk.Stack(app, 'RiskyDemo', { env: { region } });
+new cdk.aws_s3.CfnBucket(risky, 'Uploads', {
+  accessControl: 'PublicRead',
+  publicAccessBlockConfiguration: {
+    blockPublicAcls: false,
+    blockPublicPolicy: false,
+    ignorePublicAcls: false,
+    restrictPublicBuckets: false,
+  },
+});
+new cdk.aws_ec2.CfnSecurityGroup(risky, 'WebSg', {
+  groupDescription: 'Open SSH',
+  securityGroupIngress: [{ ipProtocol: 'tcp', fromPort: 22, toPort: 22, cidrIp: '0.0.0.0/0' }],
+});
