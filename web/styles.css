@@ -37,7 +37,7 @@ code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: .9e
   padding: 18px 28px; background: #0f172a; color: #fff;
 }
 .brand { display: flex; align-items: center; gap: 14px; }
-.brand-mark { color: #38bdf8; flex: none; }
+.brand-logo { width: 36px; height: 36px; flex: none; display: block; }
 .brand h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
 .subtitle { margin: 2px 0 0; color: #94a3b8; font-size: 13px; }
 .lang-switch { display: inline-flex; border: 1px solid #334155; border-radius: 8px; overflow: hidden; flex: none; }
@@ -157,4 +157,5 @@ button.ghost { padding: 4px 12px; font-size: 13px; }
   .tabs button { flex: 1; }
   .actions button.primary { width: 100%; }
   .brand h1 { font-size: 18px; }
+  .brand-logo { width: 32px; height: 32px; }
 }
