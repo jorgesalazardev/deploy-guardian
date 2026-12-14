@@ -1,7 +1,7 @@
 {
-  "version": "2026-12-13",
+  "version": "2026-12-14",
   "region": "us-east-2",
-  "note": "reference list prices, not your bill; verify in the AWS Pricing Calculator before publishing (PENDING-8)",
+  "note": "reference list prices: on-demand, us-east-2, 730 h/month, excluding data transfer and usage-based charges; not your bill",
   "resources": {
     "AWS::EC2::NatGateway": {
       "label": "NAT Gateway",
