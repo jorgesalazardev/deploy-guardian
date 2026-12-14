@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from guardian.models import AnalysisInput, Change, Finding, Resource, Severity
+from guardian.models import AnalysisInput, Change, Finding, Severity
 from guardian.rules.base import RuleContext
 
 RULE_ID = "GD-005"

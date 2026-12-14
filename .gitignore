@@ -16,9 +16,16 @@ __pycache__/
 build/
 dist/
 
+# CI outputs
+coverage.xml
+.coverage
+trivy-fs.json
+sbom.cdx.json
+
 # Local
 screenshots-local/
 .DS_Store
 
 # Deploy outputs (account-specific)
 cdk-outputs.json
+.ruff_cache/

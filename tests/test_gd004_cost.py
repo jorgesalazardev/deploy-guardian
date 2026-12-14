@@ -13,7 +13,10 @@ def test_nat_fixture_is_high_with_cost():
     (item,) = [f for f in result.findings if f.rule_id == "GD-004"]
     assert (item.logical_id, item.severity.value, item.estimated_monthly_usd) == ("NatGw", "high", 33)
     assert result.summary["estimated_fixed_monthly_usd"] == {
-        "min": 33, "max": 33, "basis": "static table, reference list prices"}
+        "min": 33,
+        "max": 33,
+        "basis": "static table, reference list prices",
+    }
 
 
 @pytest.mark.parametrize(

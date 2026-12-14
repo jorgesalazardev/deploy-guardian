@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable, Protocol, Sequence
+from datetime import UTC, datetime
+from typing import Any, Protocol
 
 from guardian.models import Finding
 from guardian.quota import QuotaStore
@@ -180,7 +181,7 @@ class GuardedExplainer:
         self._quota = quota
         self._is_enabled = is_enabled
         self._cap = daily_cap
-        self._today = today or (lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+        self._today = today or (lambda: datetime.now(UTC).strftime("%Y-%m-%d"))
 
     def explain(self, findings: Sequence[Finding], lang: str) -> Explanation:
         try:

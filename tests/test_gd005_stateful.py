@@ -4,8 +4,12 @@ from tests.conftest import load_fixture, run, severities
 
 
 def change(action="Modify", replacement="False", policy=None, resource_type="AWS::RDS::DBInstance"):
-    resource_change = {"Action": action, "LogicalResourceId": "Db", "ResourceType": resource_type,
-                       "Replacement": replacement}
+    resource_change = {
+        "Action": action,
+        "LogicalResourceId": "Db",
+        "ResourceType": resource_type,
+        "Replacement": replacement,
+    }
     if policy:
         resource_change["PolicyAction"] = policy
     return {"Changes": [{"Type": "Resource", "ResourceChange": resource_change}]}
@@ -53,9 +57,17 @@ def test_changes_that_keep_the_resource_are_fine(action, replacement):
 
 @pytest.mark.parametrize(
     "resource_type",
-    ["AWS::RDS::DBCluster", "AWS::DynamoDB::Table", "AWS::S3::Bucket", "AWS::EFS::FileSystem",
-     "AWS::Cognito::UserPool", "AWS::OpenSearchService::Domain", "AWS::ElastiCache::ReplicationGroup",
-     "AWS::KMS::Key", "AWS::SQS::Queue"],
+    [
+        "AWS::RDS::DBCluster",
+        "AWS::DynamoDB::Table",
+        "AWS::S3::Bucket",
+        "AWS::EFS::FileSystem",
+        "AWS::Cognito::UserPool",
+        "AWS::OpenSearchService::Domain",
+        "AWS::ElastiCache::ReplicationGroup",
+        "AWS::KMS::Key",
+        "AWS::SQS::Queue",
+    ],
 )
 def test_all_stateful_types_are_covered(resource_type):
     result = run(changeset=change("Remove", "False", "Delete", resource_type))

@@ -18,8 +18,9 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any
 
 MARKER = "<!-- deploy-guardian:v1 -->"
 SCHEMA_VERSION = "1"
@@ -128,9 +129,20 @@ def invoke_lambda(function_name: str, request: dict, region: str) -> dict:
         request_file, response_file = Path(tmp) / "request.json", Path(tmp) / "response.json"
         request_file.write_text(payload, encoding="utf-8")
         command = [
-            "aws", "lambda", "invoke", "--function-name", function_name, "--region", region,
-            "--cli-binary-format", "raw-in-base64-out", "--payload", f"file://{request_file}",
-            "--cli-read-timeout", "60", str(response_file),
+            "aws",
+            "lambda",
+            "invoke",
+            "--function-name",
+            function_name,
+            "--region",
+            region,
+            "--cli-binary-format",
+            "raw-in-base64-out",
+            "--payload",
+            f"file://{request_file}",
+            "--cli-read-timeout",
+            "60",
+            str(response_file),
         ]
         done = subprocess.run(command, capture_output=True, text=True)
         if done.returncode != 0:

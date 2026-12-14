@@ -3,29 +3,20 @@ name: Deploy Guardian
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
-jobs:
-  gitleaks:
-    name: Secret scan (gitleaks)
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - name: Scan the repository history for secrets
-        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source=/repo --redact --verbose --exit-code=1
+concurrency:
+  group: deploy-guardian-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
+jobs:
   guardian:
     name: Analyze CloudFormation
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       id-token: write      # OIDC token for AWS
       contents: read
@@ -36,7 +27,7 @@ jobs:
         if: github.event.pull_request.head.repo.full_name != github.repository
         run: echo "Pull request from a fork. Deploy Guardian is skipped (no OIDC token, read-only token)."
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         if: github.event.pull_request.head.repo.full_name == github.repository
         with:
           fetch-depth: 0
@@ -62,12 +53,12 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
           [ "$run" = true ] || echo "No CloudFormation/CDK changes in this PR; nothing to analyze."
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         if: steps.changes.outputs.run == 'true'
         with:
           node-version: 22
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         if: steps.changes.outputs.run == 'true'
         with:
           python-version: "3.13"
@@ -95,7 +86,7 @@ jobs:
 
       - name: Configure AWS credentials (OIDC)
         if: steps.changes.outputs.run == 'true'
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.GUARDIAN_ROLE_ARN }}
           aws-region: us-east-2
