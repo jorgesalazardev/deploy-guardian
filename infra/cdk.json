@@ -4,6 +4,7 @@
   "context": {
     "region": "us-east-2",
     "githubRepo": "jorgesalazardev/deploy-guardian",
+    "githubOidcSubjectPrefix": "repo:jorgesalazardev@15270720/deploy-guardian@1495678028",
     "createOidcProvider": "true",
     "budgetUsd": "10",
     "dailyAiCap": "150"

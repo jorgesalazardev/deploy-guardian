@@ -114,6 +114,7 @@ Se pasan con `-c nombre=valor`. Los valores por defecto están en `infra/cdk.jso
 |---|---|---|
 | `region` | `us-east-2` | Región de despliegue |
 | `githubRepo` | `jorgesalazardev/deploy-guardian` | Repositorio en el que confía el rol `guardian-ci` (`owner/repo`) |
+| `githubOidcSubjectPrefix` | `repo:jorgesalazardev@15270720/deploy-guardian@1495678028` | Prefijo inmutable del subject OIDC que GitHub emite para el repositorio; se acepta además de `repo:<owner>/<repo>` |
 | `createOidcProvider` | `true` | Usar `false` si la cuenta tiene el proveedor OIDC de GitHub |
 | `budgetEmail` | (ninguno) | Correo para las alertas del presupuesto; el presupuesto se crea solo cuando se define |
 | `budgetUsd` | `10` | Monto mensual del presupuesto en USD |
